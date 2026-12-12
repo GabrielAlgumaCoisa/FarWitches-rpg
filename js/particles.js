@@ -1,12 +1,12 @@
 // ===== AJUSTE AQUI =====
 const AREA_POR_VAGALUME = 45000;    // px² de espaço livre para cada vagalume (menor = mais vagalumes)
-const MIN_VAGALUMES = 32;
-const MAX_VAGALUMES = 64;
+const MIN_VAGALUMES = 64;
+const MAX_VAGALUMES = 128;
 const TAMANHO_MIN = 16;             // px (já inclui o brilho em volta)
 const TAMANHO_MAX = 32;
 const VELOCIDADE_PASSEIO = 22;      // px por segundo, o passeio calmo
-const RAIO_MOUSE = 80;              // px: a que distância do mouse eles começam a fugir
-const FORCA_FUGA = 900;             // quão forte o mouse empurra
+const RAIO_MOUSE = 90;              // px: a que distância do mouse eles começam a fugir
+const FORCA_FUGA = 450;             // quão forte o mouse empurra
 const VELOCIDADE_MAXIMA = 240;      // px por segundo, o limite quando fogem
 const COR_BRILHO = "217, 229, 138"; // verde-amarelado dos vagalumes (vermelho, verde, azul)
 const COR_NUCLEO = "244, 247, 194"; // o centro, mais claro
@@ -17,9 +17,9 @@ const CAMADA = 5;                   // z-index: acima do conteúdo da página (q
 // --- Evitar o centro da tela ---
 const EVITAR_CENTRO = true;         // false desliga o efeito
 const ELEMENTO_EVITADO = "body";    // o que eles evitam (pode ser "main", por exemplo)
-const MARGEM_ZONA = 0;              // px extras de folga ao redor da zona evitada
-const DISTANCIA_FREIO = 140;        // px: a partir de que distância da zona começam a desacelerar e desviar
-const FORCA_FREIO = 3.5;            // quão rápido perdem a velocidade em direção à zona
+const MARGEM_ZONA = -33;            // px extras de folga ao redor da zona evitada
+const DISTANCIA_FREIO = 40;         // px: a partir de que distância da zona começam a desacelerar e desviar
+const FORCA_FREIO = 3;              // quão rápido perdem a velocidade em direção à zona
 const FORCA_DESVIO = 700;           // empurrão pra fora se encostarem ou entrarem na zona
 const LATERAL_MINIMA = 100;         // px: se sobrar menos que isso de cada lado (celular), o efeito desliga
 const MOSTRAR_ZONA = false;         // true desenha a zona na tela (só pra você testar os valores)
