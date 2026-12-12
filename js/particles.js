@@ -1,11 +1,11 @@
 // ===== AJUSTE AQUI =====
-const AREA_POR_VAGALUME = 45000;    // px² de tela para cada vagalume (menor = mais vagalumes)
-const MIN_VAGALUMES = 16;
-const MAX_VAGALUMES = 32;
+const AREA_POR_VAGALUME = 45000;    // px² de espaço livre para cada vagalume (menor = mais vagalumes)
+const MIN_VAGALUMES = 32;
+const MAX_VAGALUMES = 64;
 const TAMANHO_MIN = 16;             // px (já inclui o brilho em volta)
 const TAMANHO_MAX = 32;
 const VELOCIDADE_PASSEIO = 22;      // px por segundo, o passeio calmo
-const RAIO_MOUSE = 80;             // px: a que distância do mouse eles começam a fugir
+const RAIO_MOUSE = 80;              // px: a que distância do mouse eles começam a fugir
 const FORCA_FUGA = 900;             // quão forte o mouse empurra
 const VELOCIDADE_MAXIMA = 240;      // px por segundo, o limite quando fogem
 const COR_BRILHO = "217, 229, 138"; // verde-amarelado dos vagalumes (vermelho, verde, azul)
@@ -13,6 +13,16 @@ const COR_NUCLEO = "244, 247, 194"; // o centro, mais claro
 const OPACIDADE_MIN = 0.2;          // o brilho pulsa entre esses dois valores (0 a 1)
 const OPACIDADE_MAX = 0.5;
 const CAMADA = 5;                   // z-index: acima do conteúdo da página (que usa 1)
+
+// --- Evitar o centro da tela ---
+const EVITAR_CENTRO = true;         // false desliga o efeito
+const ELEMENTO_EVITADO = "body";    // o que eles evitam (pode ser "main", por exemplo)
+const MARGEM_ZONA = 0;              // px extras de folga ao redor da zona evitada
+const DISTANCIA_FREIO = 140;        // px: a partir de que distância da zona começam a desacelerar e desviar
+const FORCA_FREIO = 3.5;            // quão rápido perdem a velocidade em direção à zona
+const FORCA_DESVIO = 700;           // empurrão pra fora se encostarem ou entrarem na zona
+const LATERAL_MINIMA = 100;         // px: se sobrar menos que isso de cada lado (celular), o efeito desliga
+const MOSTRAR_ZONA = false;         // true desenha a zona na tela (só pra você testar os valores)
 // =======================
 
 (function () {
@@ -42,11 +52,38 @@ const CAMADA = 5;                   // z-index: acima do conteúdo da página (q
     let altura = 0;
     const vagalumes = [];
     const mouse = { x: -9999, y: -9999 };   // começa "longe", fora da tela
+    const zona = { ativa: false, esq: 0, dir: 0, freio: 0 };   // a faixa central que eles evitam
+
+    // Mede onde fica a zona evitada (a coluna do conteúdo), de borda esquerda a borda direita
+    function medirZona() {
+        zona.ativa = false;
+        if (!EVITAR_CENTRO) return;
+        const el = document.querySelector(ELEMENTO_EVITADO);
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        const esq = r.left - MARGEM_ZONA;
+        const dir = r.right + MARGEM_ZONA;
+        // Se quase não sobra espaço nas laterais (celular), não dá pra evitar: desliga
+        if (esq < LATERAL_MINIMA || largura - dir < LATERAL_MINIMA) return;
+        zona.ativa = true;
+        zona.esq = esq;
+        zona.dir = dir;
+        zona.freio = Math.min(DISTANCIA_FREIO, esq * 0.8, (largura - dir) * 0.8);
+    }
+
+    // Sorteia um x que cai só nas laterais livres (ou na tela toda, se não há zona)
+    function sortearX() {
+        if (!zona.ativa) return Math.random() * largura;
+        const livreEsq = zona.esq;
+        const livreDir = largura - zona.dir;
+        const sorteio = Math.random() * (livreEsq + livreDir);
+        return sorteio < livreEsq ? sorteio : zona.dir + (sorteio - livreEsq);
+    }
 
     function criarVagalume() {
         const angulo = Math.random() * Math.PI * 2;
         return {
-            x: Math.random() * largura,
+            x: sortearX(),
             y: Math.random() * altura,
             vx: Math.cos(angulo) * VELOCIDADE_PASSEIO,
             vy: Math.sin(angulo) * VELOCIDADE_PASSEIO,
@@ -61,16 +98,21 @@ const CAMADA = 5;                   // z-index: acima do conteúdo da página (q
         };
     }
 
-    // 3. Ajusta o tamanho da tela de desenho e a quantidade de vagalumes
+    // 3. Ajusta o tamanho da tela de desenho, a zona evitada e a quantidade de vagalumes
     function ajustar() {
         const dpr = window.devicePixelRatio || 1;
-        largura = window.innerWidth;
-        altura = window.innerHeight;
+        // clientWidth/clientHeight = a área da janela SEM a barra de rolagem (a mesma do canvas e do mouse)
+        largura = document.documentElement.clientWidth;
+        altura = document.documentElement.clientHeight;
         canvas.width = largura * dpr;
         canvas.height = altura * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const alvo = Math.max(MIN_VAGALUMES, Math.min(MAX_VAGALUMES, Math.round((largura * altura) / AREA_POR_VAGALUME)));
+        medirZona();
+
+        // A quantidade depende do espaço realmente livre
+        const areaLivre = zona.ativa ? altura * (zona.esq + (largura - zona.dir)) : largura * altura;
+        const alvo = Math.max(MIN_VAGALUMES, Math.min(MAX_VAGALUMES, Math.round(areaLivre / AREA_POR_VAGALUME)));
         while (vagalumes.length < alvo) vagalumes.push(criarVagalume());
         if (vagalumes.length > alvo) vagalumes.splice(alvo);
     }
@@ -80,8 +122,33 @@ const CAMADA = 5;                   // z-index: acima do conteúdo da página (q
         for (const f of vagalumes) {
             // Passeio: uma direção que muda devagar, feita de duas ondas somadas
             const rumo = f.a + 2.2 * Math.sin(t * f.giro + f.b) + 1.3 * Math.sin(t * f.giro * 2.3 + f.c);
-            const alvoX = Math.cos(rumo) * VELOCIDADE_PASSEIO;
-            const alvoY = Math.sin(rumo) * VELOCIDADE_PASSEIO;
+            let alvoX = Math.cos(rumo) * VELOCIDADE_PASSEIO;
+            let alvoY = Math.sin(rumo) * VELOCIDADE_PASSEIO;
+
+            // Evitar o centro: desacelera ao chegar perto da zona e vira pra longe dela
+            if (zona.ativa) {
+                const meio = (zona.esq + zona.dir) / 2;
+                const lado = f.x < meio ? -1 : 1;                              // -1 = lado esquerdo, 1 = lado direito
+                const dist = lado === -1 ? zona.esq - f.x : f.x - zona.dir;    // positivo = fora da zona, negativo = dentro
+                const proximidade = Math.min(1, Math.max(0, 1 - dist / zona.freio));   // 0 = longe, 1 = na borda
+
+                if (proximidade > 0) {
+                    // o rumo do passeio vai se voltando pra fora, e mais forte quanto mais perto da borda
+                    const desvio = proximidade * proximidade;
+                    alvoX = alvoX * (1 - desvio) + lado * VELOCIDADE_PASSEIO * desvio;
+
+                    // freia a parte do movimento que vai em direção à zona
+                    const emDirecaoZona = -lado * f.vx;
+                    if (emDirecaoZona > 0) {
+                        f.vx += lado * emDirecaoZona * Math.min(1, FORCA_FREIO * proximidade * dt);
+                    }
+                }
+                // Se encostou ou entrou na zona (por exemplo, empurrado pelo mouse), é empurrado pra fora
+                if (dist < 0) {
+                    f.vx += lado * FORCA_DESVIO * (0.3 + Math.min(1, -dist / 80)) * dt;
+                }
+            }
+
             const suavizar = Math.min(1, 1.2 * dt);
             f.vx += (alvoX - f.vx) * suavizar;
             f.vy += (alvoY - f.vy) * suavizar;
@@ -123,6 +190,15 @@ const CAMADA = 5;                   // z-index: acima do conteúdo da página (q
             ctx.drawImage(sprite, f.x - f.tam / 2, f.y - f.tam / 2, f.tam, f.tam);
         }
         ctx.globalAlpha = 1;
+
+        // Só pra testar: mostra a zona evitada (vermelho) e a faixa de desaceleração (amarelo)
+        if (MOSTRAR_ZONA && zona.ativa) {
+            ctx.fillStyle = "rgba(255, 0, 0, 0.12)";
+            ctx.fillRect(zona.esq, 0, zona.dir - zona.esq, altura);
+            ctx.fillStyle = "rgba(255, 220, 0, 0.10)";
+            ctx.fillRect(zona.esq - zona.freio, 0, zona.freio, altura);
+            ctx.fillRect(zona.dir, 0, zona.freio, altura);
+        }
     }
 
     // 6. O laço: repete a cada quadro da tela
