@@ -5,7 +5,7 @@ const velocidadeMeio   = 0.16;
 const velocidadeFundo  = 0.06;
 // =======================
 
-// Agrupa as árvores por camada, cada uma com a sua velocidade
+// Agrupar
 const camadas = [
     { arvores: document.querySelectorAll("#paralax .frente"), velocidade: velocidadeFrente },
     { arvores: document.querySelectorAll("#paralax .meio"),   velocidade: velocidadeMeio },
