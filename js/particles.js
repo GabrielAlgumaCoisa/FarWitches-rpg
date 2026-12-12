@@ -1,7 +1,7 @@
 // ===== AJUSTE AQUI =====
 const AREA_POR_VAGALUME = 45000;    // px² de tela para cada vagalume (menor = mais vagalumes)
-const MIN_VAGALUMES = 10;
-const MAX_VAGALUMES = 16;
+const MIN_VAGALUMES = 16;
+const MAX_VAGALUMES = 32;
 const TAMANHO_MIN = 16;             // px (já inclui o brilho em volta)
 const TAMANHO_MAX = 32;
 const VELOCIDADE_PASSEIO = 22;      // px por segundo, o passeio calmo
