@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://gabrielalgumacoisa.github.io/WarWitch-RPG/">✧ Visit the website! ✧</a>
+  <a href="https://gabrielalgumacoisa.github.io/FarWitches-rpg/">✧ Visit the website! ✧</a>
 </p>
 
 ---
