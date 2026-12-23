@@ -1,28 +1,34 @@
 // ===== AJUSTE AQUI =====
-const AREA_POR_VAGALUME = 45000;    
-const MIN_VAGALUMES = 64;
-const MAX_VAGALUMES = 128;
-const TAMANHO_MIN = 16;             
+const AREA_POR_VAGALUME = 1;    // px² de espaço livre para cada vagalume (menor = mais vagalumes)
+const MIN_VAGALUMES = 32;
+const MAX_VAGALUMES = 64;
+const TAMANHO_MIN = 16;             // px (já inclui o brilho em volta)
 const TAMANHO_MAX = 32;
-const VELOCIDADE_PASSEIO = 22;      
-const RAIO_MOUSE = 90;              
-const FORCA_FUGA = 450;             
-const VELOCIDADE_MAXIMA = 240;      
-const COR_BRILHO = "217, 229, 138"; 
-const COR_NUCLEO = "244, 247, 194"; 
-const OPACIDADE_MIN = 0.2;          
-const OPACIDADE_MAX = 0.5;
-const CAMADA = 5;                   
+const VELOCIDADE_PASSEIO = 22;      // px por segundo, o passeio calmo
+const RAIO_MOUSE = 80;              // px: a que distância do mouse eles começam a fugir
+const FORCA_FUGA = 450;             // quão forte o mouse empurra
+const VELOCIDADE_MAXIMA = 240;      // px por segundo, o limite quando fogem
+const COR_BRILHO = "217, 229, 200"; // verde-amarelado dos vagalumes (vermelho, verde, azul)
+const COR_NUCLEO = "244, 247, 194"; // o centro, mais claro
+const OPACIDADE_MIN = 0.33;          // o brilho pulsa entre esses dois valores (0 a 1)
+const OPACIDADE_MAX = 0.66;
+const CAMADA = 5;                   // z-index: acima do conteúdo da página (que usa 1)
 
 // --- Evitar o centro da tela ---
-const EVITAR_CENTRO = true;         
-const ELEMENTO_EVITADO = "body";    
-const MARGEM_ZONA = -33;            
-const DISTANCIA_FREIO = 40;         
-const FORCA_FREIO = 3;              
-const FORCA_DESVIO = 700;           
-const LATERAL_MINIMA = 100;         
-const MOSTRAR_ZONA = false;         
+const EVITAR_CENTRO = true;         // false desliga o efeito
+const ELEMENTO_EVITADO = "body";    // o que eles evitam (pode ser "main", por exemplo)
+const MARGEM_ZONA = 0;              // px extras de folga ao redor da zona evitada
+const DISTANCIA_FREIO = 140;        // px: a partir de que distância da zona começam a desacelerar e desviar
+const FORCA_FREIO = 3.5;            // quão rápido perdem a velocidade em direção à zona
+const FORCA_DESVIO = 700;           // empurrão pra fora se encostarem ou entrarem na zona
+const LATERAL_MINIMA = 100;         // px: se sobrar menos que isso de cada lado (celular), o efeito desliga
+const MOSTRAR_ZONA = false;         // true desenha a zona na tela (só pra você testar os valores)
+
+// --- Continuidade entre páginas ---
+const MANTER_ENTRE_PAGINAS = true;  // guarda as posições ao sair da página e retoma na seguinte
+const TEMPO_MAXIMO_RESTAURAR = 30;  // s: se passar mais que isso entre uma página e outra, recomeça do zero
+const CHAVE_ESTADO = "farwitches-vagalumes";   // nome do "cantinho" onde o estado fica guardado
+const DPR_MAXIMO = 2;               // limita a nitidez em telas muito densas (poupa processamento)
 // =======================
 
 (function () {
@@ -51,10 +57,11 @@ const MOSTRAR_ZONA = false;
     let largura = 0;
     let altura = 0;
     const vagalumes = [];
-    const mouse = { x: -9999, y: -9999 };   
-    const zona = { ativa: false, esq: 0, dir: 0, freio: 0 };   
+    const mouse = { x: -9999, y: -9999 };   // começa "longe", fora da tela
+    const zona = { ativa: false, esq: 0, dir: 0, freio: 0 };   // a faixa central que eles evitam
+    let tempoBase = 0;   // faz o relógio da animação continuar de onde a página anterior parou
 
-  
+    // Mede onde fica a zona evitada (a coluna do conteúdo), de borda esquerda a borda direita
     function medirZona() {
         zona.ativa = false;
         if (!EVITAR_CENTRO) return;
@@ -63,7 +70,7 @@ const MOSTRAR_ZONA = false;
         const r = el.getBoundingClientRect();
         const esq = r.left - MARGEM_ZONA;
         const dir = r.right + MARGEM_ZONA;
-
+        // Se quase não sobra espaço nas laterais (celular), não dá pra evitar: desliga
         if (esq < LATERAL_MINIMA || largura - dir < LATERAL_MINIMA) return;
         zona.ativa = true;
         zona.esq = esq;
@@ -71,7 +78,7 @@ const MOSTRAR_ZONA = false;
         zona.freio = Math.min(DISTANCIA_FREIO, esq * 0.8, (largura - dir) * 0.8);
     }
 
-
+    // Sorteia um x que cai só nas laterais livres (ou na tela toda, se não há zona)
     function sortearX() {
         if (!zona.ativa) return Math.random() * largura;
         const livreEsq = zona.esq;
@@ -88,7 +95,7 @@ const MOSTRAR_ZONA = false;
             vx: Math.cos(angulo) * VELOCIDADE_PASSEIO,
             vy: Math.sin(angulo) * VELOCIDADE_PASSEIO,
             tam: TAMANHO_MIN + Math.random() * (TAMANHO_MAX - TAMANHO_MIN),
-
+            // números aleatórios que fazem cada vagalume ter o seu jeito de voar e de piscar
             a: Math.random() * Math.PI * 2,
             b: Math.random() * Math.PI * 2,
             c: Math.random() * Math.PI * 2,
@@ -99,25 +106,71 @@ const MOSTRAR_ZONA = false;
     }
 
     // 3. Ajusta o tamanho da tela de desenho, a zona evitada e a quantidade de vagalumes
-    function ajustar() {
-        const dpr = window.devicePixelRatio || 1;
-
+    function medirTela() {
+        const dpr = Math.min(window.devicePixelRatio || 1, DPR_MAXIMO);
+        // clientWidth/clientHeight = a área da janela SEM a barra de rolagem (a mesma do canvas e do mouse)
         largura = document.documentElement.clientWidth;
         altura = document.documentElement.clientHeight;
         canvas.width = largura * dpr;
         canvas.height = altura * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
         medirZona();
+    }
 
-
+    function ajustarQuantidade() {
+        // A quantidade depende do espaço realmente livre
         const areaLivre = zona.ativa ? altura * (zona.esq + (largura - zona.dir)) : largura * altura;
         const alvo = Math.max(MIN_VAGALUMES, Math.min(MAX_VAGALUMES, Math.round(areaLivre / AREA_POR_VAGALUME)));
         while (vagalumes.length < alvo) vagalumes.push(criarVagalume());
         if (vagalumes.length > alvo) vagalumes.splice(alvo);
     }
 
+    function ajustar() {
+        medirTela();
+        ajustarQuantidade();
+    }
 
+    // Guarda o estado ao sair da página (o sessionStorage vale só pra esta aba e some ao fechá-la)
+    function salvar() {
+        try {
+            sessionStorage.setItem(CHAVE_ESTADO, JSON.stringify({
+                quando: Date.now(),
+                tSim: tempoBase + performance.now() / 1000,
+                largura: largura,
+                altura: altura,
+                v: vagalumes,
+            }));
+        } catch (erro) { /* sem armazenamento disponível: tudo bem, só não há continuidade */ }
+    }
+
+    // Lê o estado deixado pela página anterior e retoma de onde ela parou
+    function restaurar() {
+        try {
+            const bruto = sessionStorage.getItem(CHAVE_ESTADO);
+            if (!bruto) return;
+            const e = JSON.parse(bruto);
+            const intervalo = (Date.now() - e.quando) / 1000;   // quanto tempo passou entre as páginas
+            if (!Array.isArray(e.v) || !(e.largura > 0) || !(e.altura > 0)) return;
+            if (!(intervalo >= 0 && intervalo <= TEMPO_MAXIMO_RESTAURAR)) return;
+
+            const escalaX = largura / e.largura;    // se a janela mudou de tamanho, reposiciona em proporção
+            const escalaY = altura / e.altura;
+            const avanco = Math.min(intervalo, 1);  // anda o que andaria nesse intervalo (no máximo 1 s)
+
+            for (const s of e.v) {
+                if (!s) continue;
+                const campos = [s.x, s.y, s.vx, s.vy, s.tam, s.a, s.b, s.c, s.giro, s.fase, s.freq];
+                if (!campos.every(Number.isFinite)) continue;
+                s.x = (s.x + s.vx * avanco) * escalaX;
+                s.y = (s.y + s.vy * avanco) * escalaY;
+                vagalumes.push(s);
+            }
+            // o relógio da animação continua do ponto em que a página anterior parou
+            tempoBase = e.tSim + intervalo - performance.now() / 1000;
+        } catch (erro) { /* dado inválido ou sem armazenamento: começa do zero */ }
+    }
+
+    // 4. Calcula o movimento de cada vagalume (dt = tempo desde o quadro anterior, em segundos)
     function atualizar(dt, t) {
         for (const f of vagalumes) {
             // Passeio: uma direção que muda devagar, feita de duas ondas somadas
@@ -143,7 +196,7 @@ const MOSTRAR_ZONA = false;
                         f.vx += lado * emDirecaoZona * Math.min(1, FORCA_FREIO * proximidade * dt);
                     }
                 }
-                // Se encostou ou entrou na zona é empurrado pra fora
+                // Se encostou ou entrou na zona (por exemplo, empurrado pelo mouse), é empurrado pra fora
                 if (dist < 0) {
                     f.vx += lado * FORCA_DESVIO * (0.3 + Math.min(1, -dist / 80)) * dt;
                 }
@@ -153,6 +206,7 @@ const MOSTRAR_ZONA = false;
             f.vx += (alvoX - f.vx) * suavizar;
             f.vy += (alvoY - f.vy) * suavizar;
 
+            // Fuga do mouse: quanto mais perto, mais forte o empurrão, no sentido contrário ao mouse
             const dx = f.x - mouse.x;
             const dy = f.y - mouse.y;
             const dist = Math.hypot(dx, dy);
@@ -172,7 +226,7 @@ const MOSTRAR_ZONA = false;
             f.x += f.vx * dt;
             f.y += f.vy * dt;
 
-
+            // Quem sai por um lado da tela reaparece do lado oposto
             const m = f.tam;
             if (f.x < -m) f.x = largura + m;
             else if (f.x > largura + m) f.x = -m;
@@ -181,7 +235,7 @@ const MOSTRAR_ZONA = false;
         }
     }
 
-
+    // 5. Desenha todos, com um brilho que pulsa devagar
     function desenhar(t) {
         ctx.clearRect(0, 0, largura, altura);
         for (const f of vagalumes) {
@@ -200,17 +254,18 @@ const MOSTRAR_ZONA = false;
         }
     }
 
-
+    // 6. O laço: repete a cada quadro da tela
     let ultimo = performance.now();
     function quadro(agora) {
         const dt = Math.min((agora - ultimo) / 1000, 0.05);
         ultimo = agora;
-        atualizar(dt, agora / 1000);
-        desenhar(agora / 1000);
+        const t = tempoBase + agora / 1000;
+        atualizar(dt, t);
+        desenhar(t);
         requestAnimationFrame(quadro);
     }
 
-
+    // 7. Acompanha o mouse (e o dedo, no celular)
     window.addEventListener("pointermove", (e) => {
         mouse.x = e.clientX;
         mouse.y = e.clientY;
@@ -226,6 +281,19 @@ const MOSTRAR_ZONA = false;
     });
 
     window.addEventListener("resize", ajustar);
-    ajustar();
+
+    // Continuidade: salva ao sair da página (e quando a aba fica escondida)
+    if (MANTER_ENTRE_PAGINAS) {
+        window.addEventListener("pagehide", salvar);
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "hidden") salvar();
+        });
+    }
+
+    // Início: mede a tela, retoma os vagalumes da página anterior (se houver) e já desenha o primeiro quadro
+    medirTela();
+    if (MANTER_ENTRE_PAGINAS) restaurar();
+    ajustarQuantidade();
+    desenhar(tempoBase + performance.now() / 1000);
     requestAnimationFrame(quadro);
 })();

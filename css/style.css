@@ -256,7 +256,7 @@ footer dd {
 
 .bloco table {
     width: 100%;                         /* ocupa o painel inteiro */
-    border-collapse: collapse;           /* bordas vizinhas viram uma linha só */
+    border-collapse: collapse;          /* bordas vizinhas viram uma linha só */
 }
 
 /* Todas as células: mesma fonte do painel de atributos */
