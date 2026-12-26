@@ -1,17 +1,30 @@
 // ===== AJUSTE AQUI =====
+<<<<<<< HEAD
 const AREA_POR_VAGALUME = 45;    // px² de espaço livre para cada vagalume (menor = mais vagalumes)
+=======
+const AREA_POR_VAGALUME = 1;    // px² de espaço livre para cada vagalume (menor = mais vagalumes)
+>>>>>>> 24bd8a8924a47b732785123af8c17b4a2f6353d9
 const MIN_VAGALUMES = 32;
 const MAX_VAGALUMES = 64;
 const TAMANHO_MIN = 16;             // px (já inclui o brilho em volta)
 const TAMANHO_MAX = 32;
 const VELOCIDADE_PASSEIO = 22;      // px por segundo, o passeio calmo
 const RAIO_MOUSE = 80;              // px: a que distância do mouse eles começam a fugir
+<<<<<<< HEAD
 const FORCA_FUGA = 900;             // quão forte o mouse empurra
 const VELOCIDADE_MAXIMA = 240;      // px por segundo, o limite quando fogem
 const COR_BRILHO = "217, 229, 138"; // verde-amarelado dos vagalumes (vermelho, verde, azul)
 const COR_NUCLEO = "244, 247, 194"; // o centro, mais claro
 const OPACIDADE_MIN = 0.2;          // o brilho pulsa entre esses dois valores (0 a 1)
 const OPACIDADE_MAX = 0.5;
+=======
+const FORCA_FUGA = 450;             // quão forte o mouse empurra
+const VELOCIDADE_MAXIMA = 240;      // px por segundo, o limite quando fogem
+const COR_BRILHO = "217, 229, 200"; // verde-amarelado dos vagalumes (vermelho, verde, azul)
+const COR_NUCLEO = "244, 247, 194"; // o centro, mais claro
+const OPACIDADE_MIN = 0.33;          // o brilho pulsa entre esses dois valores (0 a 1)
+const OPACIDADE_MAX = 0.66;
+>>>>>>> 24bd8a8924a47b732785123af8c17b4a2f6353d9
 const CAMADA = 5;                   // z-index: acima do conteúdo da página (que usa 1)
 
 // --- Evitar o centro da tela ---
@@ -21,7 +34,10 @@ const MARGEM_ZONA = 0;              // px extras de folga ao redor da zona evita
 const DISTANCIA_FREIO = 140;        // px: a partir de que distância da zona começam a desacelerar e desviar
 const FORCA_FREIO = 3.5;            // quão rápido perdem a velocidade em direção à zona
 const FORCA_DESVIO = 700;           // empurrão pra fora se encostarem ou entrarem na zona
+<<<<<<< HEAD
 const FORCA_BORDA = 400;            // empurrão que os devolve quando chegam na borda da tela (com a zona ativa)
+=======
+>>>>>>> 24bd8a8924a47b732785123af8c17b4a2f6353d9
 const LATERAL_MINIMA = 100;         // px: se sobrar menos que isso de cada lado (celular), o efeito desliga
 const MOSTRAR_ZONA = false;         // true desenha a zona na tela (só pra você testar os valores)
 
@@ -79,6 +95,7 @@ const DPR_MAXIMO = 2;               // limita a nitidez em telas muito densas (p
         zona.freio = Math.min(DISTANCIA_FREIO, esq * 0.8, (largura - dir) * 0.8);
     }
 
+<<<<<<< HEAD
     // Conta quantos vagalumes há em cada lado da zona central
     function contarLados() {
         const meio = (zona.esq + zona.dir) / 2;
@@ -89,6 +106,9 @@ const DPR_MAXIMO = 2;               // limita a nitidez em telas muito densas (p
 
     // Sorteia um x nas laterais livres: o novo vagalume nasce no lado que tem MENOS vagalumes
     // (sem zona, vale a tela toda)
+=======
+    // Sorteia um x que cai só nas laterais livres (ou na tela toda, se não há zona)
+>>>>>>> 24bd8a8924a47b732785123af8c17b4a2f6353d9
     function sortearX() {
         if (!zona.ativa) return Math.random() * largura;
         const c = contarLados();
@@ -186,7 +206,11 @@ const DPR_MAXIMO = 2;               // limita a nitidez em telas muito densas (p
                 if (!s) continue;
                 const campos = [s.x, s.y, s.vx, s.vy, s.tam, s.a, s.b, s.c, s.giro, s.fase, s.freq];
                 if (!campos.every(Number.isFinite)) continue;
+<<<<<<< HEAD
                 s.x = Math.min(largura, Math.max(0, (s.x + s.vx * avanco) * escalaX));
+=======
+                s.x = (s.x + s.vx * avanco) * escalaX;
+>>>>>>> 24bd8a8924a47b732785123af8c17b4a2f6353d9
                 s.y = (s.y + s.vy * avanco) * escalaY;
                 vagalumes.push(s);
             }
@@ -254,7 +278,11 @@ const DPR_MAXIMO = 2;               // limita a nitidez em telas muito densas (p
             f.x += f.vx * dt;
             f.y += f.vy * dt;
 
+<<<<<<< HEAD
             // Em cima e embaixo, quem sai reaparece do lado oposto (nas laterais só se não houver zona central)
+=======
+            // Quem sai por um lado da tela reaparece do lado oposto
+>>>>>>> 24bd8a8924a47b732785123af8c17b4a2f6353d9
             const m = f.tam;
             if (!zona.ativa) {
                 if (f.x < -m) f.x = largura + m;
